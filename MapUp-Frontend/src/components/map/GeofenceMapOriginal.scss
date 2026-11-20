@@ -1,0 +1,39 @@
+.geofence-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+}
+
+.geofence-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.geofence-panel input,
+.geofence-panel select {
+  padding: 10px;
+  width: 100%;
+}
+
+.drawing-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.geofence-map-container {
+  min-width: 0;
+}
+
+.geofence-map {
+  width: 100%;
+  height: 550px;
+  border-radius: 12px;
+}
+
+@media (max-width: 768px) {
+  .geofence-layout {
+    grid-template-columns: 1fr;
+  }
+}

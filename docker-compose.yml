@@ -1,0 +1,150 @@
+# services:
+#   postgres:
+#     image: postgres:17
+#     container_name: mapup-postgres
+#     environment:
+#       POSTGRES_USER: mapup_user
+#       POSTGRES_PASSWORD: MapUpLocal_2026!
+#       POSTGRES_DB: mapup_db
+#     ports:
+#       - "5433:5432"
+#     volumes:
+#       - mapup_postgres_data:/var/lib/postgresql/data
+#       - ./db:/docker-entrypoint-initdb.d  # <-- Add this line
+
+# volumes:
+#   mapup_postgres_data:
+
+# services:
+#   postgres:
+#     image: postgres:17
+#     container_name: mapup-postgres
+#     environment:
+#       POSTGRES_USER: mapup_user
+#       POSTGRES_PASSWORD: MapUpLocal_2026!
+#       POSTGRES_DB: mapup_db
+#     ports:
+#       - "5433:5432"
+#     volumes:
+#       - mapup_postgres_data:/var/lib/postgresql/data
+#       - ./db:/docker-entrypoint-initdb.d  # <-- Add this line
+#   volumes:
+#    mapup_postgres_data:
+
+
+# # services:
+# #   postgres:
+# #     image: postgis/postgis:17-3.4
+# #     container_name: mapup-postgres
+# #     environment:
+# #       POSTGRES_USER: mapup_user
+# #       POSTGRES_PASSWORD: MapUpLocal_2026!
+# #       POSTGRES_DB: mapup_db
+# #     ports:
+# #       - "5433:5432"
+# #     volumes:
+# #       - mapup_postgres_data:/var/lib/postgresql/data
+# #       - ./db:/docker-entrypoint-initdb.d
+# # volumes:
+# #     mapup_postgres_data:
+
+
+# services:
+#   postgres:
+#     image: postgis/postgis:17-3.4
+#     container_name: mapup-postgres
+#     environment:
+#       POSTGRES_USER: mapup_user
+#       POSTGRES_PASSWORD: MapUpLocal_2026!
+#       POSTGRES_DB: mapup_db
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - mapup_postgres_data:/var/lib/postgresql/data
+#       - ./db:/docker-entrypoint-initdb.d
+#     healthcheck:
+#       test: ["CMD-SHELL", "pg_isready -U mapup_user -d mapup_db"]
+#       interval: 5s
+#       timeout: 5s
+#       retries: 5
+
+# backend:
+#     build: ./backend   # Point directly to your backend folder
+#     container_name: mapup-backend
+#     ports:
+#       - "8080:8080"
+#     environment:
+#       - DATABASE_URL=host=postgres port=5432 user=mapup_user password=MapUpLocal_2026! dbname=mapup_db sslmode=disable
+#     depends_on:
+#       postgres:
+#         condition: service_healthy
+
+
+# services:
+#   postgres:
+#     image: postgis/postgis:17-3.4
+#     container_name: mapup-postgres
+#     environment:
+#       POSTGRES_USER: mapup_user
+#       POSTGRES_PASSWORD: MapUpLocal_2026!
+#       POSTGRES_DB: mapup_db
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - mapup_postgres_data:/var/lib/postgresql/data
+#       - ./db:/docker-entrypoint-initdb.d
+#     healthcheck:
+#       test: ["CMD-SHELL", "pg_isready -U mapup_user -d mapup_db"]
+#       interval: 5s
+#       timeout: 5s
+#       retries: 5
+
+# backend:
+#     build: ./mapup-backend
+#     container_name: mapup-backend
+#     ports:
+#       - "8080:8080"
+#     environment:
+#       - DATABASE_URL=host=postgres port=5432 user=mapup_user password=MapUpLocal_2026! dbname=mapup_db sslmode=disable
+#     depends_on:
+#       postgres:
+#         condition: service_healthy
+
+# volumes:
+#   mapup_postgres_data:
+
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.4
+    container_name: mapup-postgres
+    environment:
+      POSTGRES_USER: mapup_user
+      POSTGRES_PASSWORD: MapUpLocal_2026!
+      POSTGRES_DB: mapup_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - mapup_postgres_data:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mapup_user -d mapup_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./mapup-backend
+    container_name: mapup-backend
+    ports:
+      - "8080:8080"
+    environment:
+       - DATABASE_URL=host=postgres port=5432 user=mapup_user password=MapUpLocal_2026! dbname=mapup_db sslmode=disable
+
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  mapup_postgres_data:
