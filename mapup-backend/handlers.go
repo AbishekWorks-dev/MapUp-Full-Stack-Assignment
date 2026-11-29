@@ -551,31 +551,120 @@ func HandleBatchVehiclePings(db *pgxpool.Pool) http.HandlerFunc {
 //			})
 //		}
 //	}
+
 func GetVehiclesHandler(dbPool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Access-Control-Allow-Origin", "*")
 
-		// Query all vehicles from PostgreSQL
-		rows, err := dbPool.Query(context.Background(), "SELECT id, latitude, longitude, status FROM vehicles")
+		start := time.Now()
+
+		if r.Method != http.MethodGet {
+			writeVehicleResponse(w, http.StatusMethodNotAllowed, start,
+				VehicleAPIResponse{
+					Success: false,
+					Error:   "Method not allowed",
+				})
+			return
+		}
+
+		query := `
+			SELECT
+				id,
+				vehicle_number,
+				driver_name,
+				vehicle_type,
+				phone,
+				status,
+				latitude,
+				longitude,
+				created_at,
+				updated_at
+			FROM vehicles
+			ORDER BY created_at DESC
+		`
+
+		rows, err := dbPool.Query(r.Context(), query)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			writeVehicleResponse(w, http.StatusInternalServerError, start,
+				VehicleAPIResponse{
+					Success: false,
+					Error:   "Unable to retrieve vehicles",
+				})
 			return
 		}
 		defer rows.Close()
 
-		var vehicles []Vehicle = []Vehicle{} // Initialize as empty slice so it returns [] instead of null if empty
+		vehicles := make([]map[string]interface{}, 0)
+
 		for rows.Next() {
-			var v Vehicle
-			if err := rows.Scan(&v.ID, &v.Latitude, &v.Longitude, &v.Status); err != nil {
-				continue
+			var (
+				id            string
+				vehicleNumber string
+				driverName    string
+				vehicleType   string
+				phone         string
+				status        string
+				latitude      *float64
+				longitude     *float64
+				createdAt     time.Time
+				updatedAt     time.Time
+			)
+
+			err := rows.Scan(
+				&id,
+				&vehicleNumber,
+				&driverName,
+				&vehicleType,
+				&phone,
+				&status,
+				&latitude,
+				&longitude,
+				&createdAt,
+				&updatedAt,
+			)
+
+			if err != nil {
+				writeVehicleResponse(w, http.StatusInternalServerError, start,
+					VehicleAPIResponse{
+						Success: false,
+						Error:   "Unable to read vehicle records",
+					})
+				return
 			}
-			vehicles = append(vehicles, v)
+
+			vehicles = append(vehicles, map[string]interface{}{
+				"id":             id,
+				"vehicle_number": vehicleNumber,
+				"driver_name":    driverName,
+				"vehicle_type":   vehicleType,
+				"phone":          phone,
+				"status":         status,
+				"latitude":       latitude,
+				"longitude":      longitude,
+				"created_at":     createdAt,
+				"updated_at":     updatedAt,
+			})
 		}
 
-		json.NewEncoder(w).Encode(vehicles)
+		if err := rows.Err(); err != nil {
+			writeVehicleResponse(w, http.StatusInternalServerError, start,
+				VehicleAPIResponse{
+					Success: false,
+					Error:   "Error while reading vehicle records",
+				})
+			return
+		}
+
+		writeVehicleResponse(w, http.StatusOK, start,
+			VehicleAPIResponse{
+				Success: true,
+				Data: map[string]interface{}{
+					"vehicles": vehicles,
+					"count":    len(vehicles),
+				},
+			})
 	}
 }
+
 func StartSimulationHandler(hub *Hub) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

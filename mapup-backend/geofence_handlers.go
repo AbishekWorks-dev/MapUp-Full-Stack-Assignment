@@ -6,191 +6,355 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// Allowed geofence categories from the assignment.
+var geofenceCategories = map[string]bool{
+	"delivery_zone":   true,
+	"restricted_zone": true,
+	"toll_zone":       true,
+	"customer_area":   true,
+}
+
+// API request structure.
+// Coordinates are received as [latitude, longitude].
+type CreateGeofencePayload struct {
+	Name        string      `json:"name"`
+	Description string      `json:"description"`
+	Category    string      `json:"category"`
+	Coordinates [][]float64 `json:"coordinates"`
+}
+
+// Standard API response.
+type GeofenceAPIResponse struct {
+	Success bool        `json:"success"`
+	Data    interface{} `json:"data,omitempty"`
+	Error   string      `json:"error,omitempty"`
+	TimeNs  string      `json:"time_ns"`
+}
+
+// Write JSON response with execution time.
+func writeGeofenceResponse(
+	w http.ResponseWriter,
+	statusCode int,
+	start time.Time,
+	response GeofenceAPIResponse,
+) {
+	response.TimeNs = fmt.Sprintf("%d", time.Since(start).Nanoseconds())
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(statusCode)
+
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		// The response may already have been partially written.
+		return
+	}
+}
+
+// Validate and convert API coordinates into PostGIS WKT.
+//
+// API:     [latitude, longitude]
+// PostGIS: longitude latitude
+func coordinatesToWKT(coordinates [][]float64) (string, error) {
+
+	if len(coordinates) < 4 {
+		return "", fmt.Errorf("polygon must contain at least 4 coordinate points")
+	}
+
+	var points []string
+
+	for i, coordinate := range coordinates {
+
+		if len(coordinate) != 2 {
+			return "", fmt.Errorf("coordinate %d must contain latitude and longitude", i)
+		}
+
+		lat := coordinate[0]
+		lng := coordinate[1]
+
+		if lat < -90 || lat > 90 {
+			return "", fmt.Errorf("invalid latitude at coordinate %d", i)
+		}
+
+		if lng < -180 || lng > 180 {
+			return "", fmt.Errorf("invalid longitude at coordinate %d", i)
+		}
+
+		// PostGIS expects longitude first.
+		point := fmt.Sprintf("%.15f %.15f", lng, lat)
+		points = append(points, point)
+	}
+
+	// A polygon must be closed.
+	first := coordinates[0]
+	last := coordinates[len(coordinates)-1]
+
+	if first[0] != last[0] || first[1] != last[1] {
+		return "", fmt.Errorf("polygon must be closed: first and last coordinates must match")
+	}
+
+	wkt := fmt.Sprintf(
+		"POLYGON((%s))",
+		strings.Join(points, ", "),
+	)
+
+	return wkt, nil
+}
+
+// POST /geofences
 func HandleCreateGeofence(dbPool *pgxpool.Pool) http.HandlerFunc {
+
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Access-Control-Allow-Origin", "*")
 
-		var req GeofenceRequest
+		start := time.Now()
+
+		if r.Method != http.MethodPost {
+			writeGeofenceResponse(w, http.StatusMethodNotAllowed, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   "Method not allowed",
+				})
+			return
+		}
+
+		var req CreateGeofencePayload
+
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, fmt.Sprintf("Invalid request payload: %v", err), http.StatusBadRequest)
+			writeGeofenceResponse(w, http.StatusBadRequest, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   "Invalid request payload",
+				})
 			return
 		}
 
-		var wkt string
-		var err error
+		// Validate name.
+		req.Name = strings.TrimSpace(req.Name)
 
-		// Convert JSON coordinates into PostGIS Well-Known Text (WKT)
-		switch strings.ToLower(req.ShapeType) {
-		case "polygon":
-			wkt, err = parsePolygonWKT(req.Coordinates)
-		case "corridor":
-			wkt, err = parseLineStringWKT(req.Coordinates)
-		case "circle":
-			wkt, err = parsePointWKT(req.Coordinates)
-		default:
-			http.Error(w, "Invalid shape_type. Expected 'polygon', 'circle', or 'corridor'", http.StatusBadRequest)
+		if req.Name == "" {
+			writeGeofenceResponse(w, http.StatusBadRequest, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   "Geofence name is required",
+				})
 			return
 		}
+
+		// Validate category.
+		if !geofenceCategories[req.Category] {
+			writeGeofenceResponse(w, http.StatusBadRequest, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   "Invalid category. Allowed: delivery_zone, restricted_zone, toll_zone, customer_area",
+				})
+			return
+		}
+
+		// Validate polygon and convert coordinates to WKT.
+		wkt, err := coordinatesToWKT(req.Coordinates)
 
 		if err != nil {
-			http.Error(w, fmt.Sprintf("Coordinate parsing error: %v", err), http.StatusBadRequest)
+			writeGeofenceResponse(w, http.StatusBadRequest, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   err.Error(),
+				})
 			return
 		}
 
-		// Insert into PostgreSQL with PostGIS ST_GeomFromText
+		// Insert only valid polygons.
 		query := `
-			INSERT INTO geofences (name, category, shape_type, geom, radius, created_at)
-			VALUES ($1, $2, $3, ST_GeomFromText($4, 4326), $5, NOW())
-			RETURNING id
+			INSERT INTO geofences (
+				name,
+				description,
+				category,
+				polygon,
+				created_at,
+				updated_at
+			)
+			SELECT
+				$1,
+				$2,
+				$3,
+				ST_GeomFromText($4, 4326),
+				NOW(),
+				NOW()
+			WHERE ST_IsValid(ST_GeomFromText($4, 4326))
+			RETURNING id, created_at
 		`
 
 		var geofenceID int
+		var createdAt time.Time
+
 		err = dbPool.QueryRow(
-			context.Background(),
+			r.Context(),
 			query,
 			req.Name,
+			req.Description,
 			req.Category,
-			req.ShapeType,
 			wkt,
-			req.Radius,
-		).Scan(&geofenceID)
+		).Scan(&geofenceID, &createdAt)
 
 		if err != nil {
-			http.Error(w, fmt.Sprintf("Database error: %v", err), http.StatusInternalServerError)
+
+			if err == pgx.ErrNoRows {
+				writeGeofenceResponse(w, http.StatusBadRequest, start,
+					GeofenceAPIResponse{
+						Success: false,
+						Error:   "Invalid polygon geometry",
+					})
+				return
+			}
+
+			writeGeofenceResponse(w, http.StatusInternalServerError, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   "Unable to create geofence",
+				})
 			return
 		}
 
-		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"id":      geofenceID,
-			"message": "Geofence created successfully",
-			"name":    req.Name,
-		})
+		writeGeofenceResponse(w, http.StatusCreated, start,
+			GeofenceAPIResponse{
+				Success: true,
+				Data: map[string]interface{}{
+					"id":          geofenceID,
+					"name":        req.Name,
+					"description": req.Description,
+					"category":    req.Category,
+					"created_at":  createdAt,
+					"message":     "Geofence created successfully",
+				},
+			})
 	}
 }
 
-// --- Helper Functions to Convert JSON Coordinates to WKT ---
-
-// --- Helper Functions to Convert JSON Coordinates to WKT ---
-
-func parsePolygonWKT(coords interface{}) (string, error) {
-	slice, ok := coords.([]interface{})
-	if !ok {
-		return "", fmt.Errorf("invalid polygon coordinates format")
-	}
-
-	var points []string
-	for _, c := range slice {
-		pt, ok := c.([]interface{})
-		if !ok || len(pt) < 2 {
-			return "", fmt.Errorf("invalid coordinate pair")
-		}
-		lng, ok1 := pt[0].(float64)
-		lat, ok2 := pt[1].(float64)
-		if !ok1 || !ok2 {
-			return "", fmt.Errorf("invalid coordinate numbers")
-		}
-		points = append(points, fmt.Sprintf("%f %f", lng, lat))
-	}
-
-	return fmt.Sprintf("POLYGON((%s))", strings.Join(points, ", ")), nil
-}
-
-func parseLineStringWKT(coords interface{}) (string, error) {
-	slice, ok := coords.([]interface{})
-	if !ok {
-		return "", fmt.Errorf("invalid corridor coordinates format")
-	}
-
-	var points []string
-	for _, c := range slice {
-		pt, ok := c.([]interface{})
-		if !ok || len(pt) < 2 {
-			return "", fmt.Errorf("invalid coordinate pair")
-		}
-		lng, ok1 := pt[0].(float64)
-		lat, ok2 := pt[1].(float64)
-		if !ok1 || !ok2 {
-			return "", fmt.Errorf("invalid coordinate numbers")
-		}
-		points = append(points, fmt.Sprintf("%f %f", lng, lat))
-	}
-
-	return fmt.Sprintf("LINESTRING(%s)", strings.Join(points, ", ")), nil
-}
-
-func parsePointWKT(coords interface{}) (string, error) {
-	pt, ok := coords.([]interface{})
-	if !ok || len(pt) < 2 {
-		return "", fmt.Errorf("invalid circle center coordinates format")
-	}
-	lng, ok1 := pt[0].(float64)
-	lat, ok2 := pt[1].(float64)
-	if !ok1 || !ok2 {
-		return "", fmt.Errorf("invalid coordinate numbers")
-	}
-
-	return fmt.Sprintf("POINT(%f %f)", lng, lat), nil
-}
-
+// GET /geofences?category=delivery_zone
 func HandleGetGeofences(dbPool *pgxpool.Pool) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Access-Control-Allow-Origin", "*")
 
-		// Query geofences and convert geometry directly to GeoJSON using PostGIS
+	return func(w http.ResponseWriter, r *http.Request) {
+
+		start := time.Now()
+
+		if r.Method != http.MethodGet {
+			writeGeofenceResponse(w, http.StatusMethodNotAllowed, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   "Method not allowed",
+				})
+			return
+		}
+
+		category := r.URL.Query().Get("category")
+
+		if category != "" && !geofenceCategories[category] {
+			writeGeofenceResponse(w, http.StatusBadRequest, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   "Invalid geofence category",
+				})
+			return
+		}
+
 		query := `
-			SELECT id, name, category, shape_type, radius, ST_AsGeoJSON(geom) AS geometry_json, created_at
+			SELECT
+				id,
+				name,
+				COALESCE(description, ''),
+				category,
+				ST_AsGeoJSON(polygon),
+				created_at,
+				updated_at
 			FROM geofences
+			WHERE ($1 = '' OR category = $1)
+			ORDER BY created_at DESC
 		`
 
-		rows, err := dbPool.Query(context.Background(), query)
+		rows, err := dbPool.Query(
+			r.Context(),
+			query,
+			category,
+		)
+
 		if err != nil {
-			http.Error(w, fmt.Sprintf("Database error: %v", err), http.StatusInternalServerError)
+			writeGeofenceResponse(w, http.StatusInternalServerError, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   "Unable to retrieve geofences",
+				})
 			return
 		}
+
 		defer rows.Close()
 
-		// Build a GeoJSON FeatureCollection structure
 		features := []map[string]interface{}{}
 
 		for rows.Next() {
+
 			var id int
-			var name, category, shapeType string
-			var radius float64
-			var geomJSON string
-			var createdAt string
+			var name string
+			var description string
+			var category string
+			var geometryJSON string
+			var createdAt time.Time
+			var updatedAt time.Time
 
-			if err := rows.Scan(&id, &name, &category, &shapeType, &radius, &geomJSON, &createdAt); err != nil {
-				continue
+			if err := rows.Scan(
+				&id,
+				&name,
+				&description,
+				&category,
+				&geometryJSON,
+				&createdAt,
+				&updatedAt,
+			); err != nil {
+
+				writeGeofenceResponse(w, http.StatusInternalServerError, start,
+					GeofenceAPIResponse{
+						Success: false,
+						Error:   "Unable to read geofence records",
+					})
+				return
 			}
 
-			// Parse the raw GeoJSON string from PostGIS
 			var geometry map[string]interface{}
-			if err := json.Unmarshal([]byte(geomJSON), &geometry); err != nil {
-				continue
+
+			if err := json.Unmarshal([]byte(geometryJSON), &geometry); err != nil {
+				writeGeofenceResponse(w, http.StatusInternalServerError, start,
+					GeofenceAPIResponse{
+						Success: false,
+						Error:   "Unable to parse geofence geometry",
+					})
+				return
 			}
 
-			// Construct the GeoJSON Feature
 			feature := map[string]interface{}{
 				"type":     "Feature",
 				"geometry": geometry,
 				"properties": map[string]interface{}{
-					"id":         id,
-					"name":       name,
-					"category":   category,
-					"shape_type": shapeType,
-					"radius":     radius,
-					"created_at": createdAt,
+					"id":          id,
+					"name":        name,
+					"description": description,
+					"category":    category,
+					"created_at":  createdAt,
+					"updated_at":  updatedAt,
 				},
 			}
 
 			features = append(features, feature)
+		}
+
+		if err := rows.Err(); err != nil {
+			writeGeofenceResponse(w, http.StatusInternalServerError, start,
+				GeofenceAPIResponse{
+					Success: false,
+					Error:   "Error while reading geofences",
+				})
+			return
 		}
 
 		featureCollection := map[string]interface{}{
@@ -198,6 +362,13 @@ func HandleGetGeofences(dbPool *pgxpool.Pool) http.HandlerFunc {
 			"features": features,
 		}
 
-		json.NewEncoder(w).Encode(featureCollection)
+		writeGeofenceResponse(w, http.StatusOK, start,
+			GeofenceAPIResponse{
+				Success: true,
+				Data:    featureCollection,
+			})
 	}
 }
+
+// Keep context imported for future handler use.
+var _ = context.Background

@@ -1,0 +1,231 @@
+@import "react-toastify/dist/ReactToastify.css";
+
+/* ==========================================================================
+   GeoFleet Custom React-Toastify Theme
+   Colors:
+     Imperial Blue: #0a2463
+     Blue Bell:     #3e92cc
+     Surface / Dim: #fdf8fd / #f8f9fa
+     Critical Red:  #ef4444 / #dc2626
+     Warning Amber: #f59e0b / #d97706
+     Border Base:   #e2e8f0
+   ========================================================================== */
+
+:root {
+  --toastify-color-light: #ffffff;
+  --toastify-color-dark: #0a2463;
+  --toastify-color-info: #3e92cc;
+  --toastify-color-success: #10b981;
+  --toastify-color-warning: #f59e0b;
+  --toastify-color-error: #ef4444;
+  --toastify-font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --toastify-toast-width: 420px;
+  --toastify-toast-min-height: 72px;
+  --toastify-toast-max-height: 800px;
+  --toastify-toast-bd-radius: 12px;
+}
+
+/* Toast Container positioning */
+.Toastify__toast-container {
+  padding: 16px;
+  width: var(--toastify-toast-width);
+  z-index: 999999;
+}
+
+/* Base Toast Card Styling */
+.Toastify__toast {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px -4px rgba(10, 36, 99, 0.12), 0 4px 12px -2px rgba(10, 36, 99, 0.08);
+  border: 1px solid #e2e8f0;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  font-family: var(--toastify-font-family);
+  color: #0f172a;
+  overflow: hidden;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.Toastify__toast:hover {
+  box-shadow: 0 16px 36px -4px rgba(10, 36, 99, 0.18), 0 6px 16px -2px rgba(10, 36, 99, 0.1);
+  transform: translateY(-2px);
+}
+
+.Toastify__toast-body {
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Custom Close Button */
+.Toastify__close-button {
+  color: #94a3b8;
+  opacity: 0.8;
+  transition: color 0.15s ease, opacity 0.15s ease;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.Toastify__close-button:hover {
+  color: #0a2463;
+  opacity: 1;
+}
+
+/* Custom Progress Bar */
+.Toastify__progress-bar {
+  height: 3px;
+  border-radius: 0 0 12px 12px;
+}
+
+/* Critical / Error Restricted Zone Breach Variant */
+.Toastify__toast--error {
+  border-left: 4px solid #ef4444;
+  background: linear-gradient(to right, #fff5f5 0%, #ffffff 28%);
+}
+.Toastify__progress-bar--error {
+  background: linear-gradient(90deg, #ef4444, #b91c1c);
+}
+
+/* Speed / Boundary Warning Variant */
+.Toastify__toast--warning {
+  border-left: 4px solid #f59e0b;
+  background: linear-gradient(to right, #fffbeb 0%, #ffffff 28%);
+}
+.Toastify__progress-bar--warning {
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
+
+/* Zone Exit / Telemetry Info Variant */
+.Toastify__toast--info {
+  border-left: 4px solid #3e92cc;
+  background: linear-gradient(to right, #f0f7ff 0%, #ffffff 28%);
+}
+.Toastify__progress-bar--info {
+  background: linear-gradient(90deg, #3e92cc, #0a2463);
+}
+
+/* Telemetry Success Variant */
+.Toastify__toast--success {
+  border-left: 4px solid #10b981;
+  background: linear-gradient(to right, #ecfdf5 0%, #ffffff 28%);
+}
+.Toastify__progress-bar--success {
+  background: linear-gradient(90deg, #10b981, #059669);
+}
+
+/* Custom Internal UI helpers inside Toast Body */
+.geofleet-toast-content {
+  width: 100%;
+}
+
+.geofleet-toast-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.geofleet-toast-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.geofleet-toast-badge.critical {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+}
+
+.geofleet-toast-badge.warning {
+  background: #fef3c7;
+  color: #d97706;
+  border: 1px solid #fcd34d;
+}
+
+.geofleet-toast-badge.info {
+  background: #e0f2fe;
+  color: #0284c7;
+  border: 1px solid #bae6fd;
+}
+
+.geofleet-toast-time {
+  font-size: 11px;
+  color: #94a3b8;
+  font-family: monospace;
+}
+
+.geofleet-toast-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0a2463;
+  margin-bottom: 3px;
+}
+
+.geofleet-toast-desc {
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.geofleet-toast-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: #64748b;
+  background: #f8fafc;
+  padding: 6px 10px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  font-family: monospace;
+}
+
+.geofleet-toast-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.geofleet-toast-btn-primary {
+  background-color: #0a2463;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.geofleet-toast-btn-primary:hover {
+  background-color: #0d2f82;
+}
+
+.geofleet-toast-btn-secondary {
+  background-color: transparent;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.geofleet-toast-btn-secondary:hover {
+  background-color: #f1f5f9;
+  color: #1e293b;
+}

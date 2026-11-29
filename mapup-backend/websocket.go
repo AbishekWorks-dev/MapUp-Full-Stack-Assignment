@@ -46,3 +46,35 @@ func ServeWs(hub *Hub) http.HandlerFunc {
 		}()
 	}
 }
+
+func ServeAlertWs(alertHub *AlertHub) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			log.Printf("Alert WebSocket upgrade error: %v", err)
+			return
+		}
+
+		alertHub.register <- conn
+
+		go func() {
+			defer func() {
+				alertHub.unregister <- conn
+			}()
+
+			for {
+				_, _, err := conn.ReadMessage()
+				if err != nil {
+					if websocket.IsUnexpectedCloseError(
+						err,
+						websocket.CloseGoingAway,
+						websocket.CloseAbnormalClosure,
+					) {
+						log.Printf("Alert WebSocket error: %v", err)
+					}
+					break
+				}
+			}
+		}()
+	}
+}

@@ -1,0 +1,25 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Go build output
+mapup-backend/mapup-backend.exe
+*.exe
+
+# Node dependencies
+node_modules/
+MapUp-Frontend/node_modules/
+
+# Build output
+dist/
+MapUp-Frontend/dist/
+
+# Logs
+*.log
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
