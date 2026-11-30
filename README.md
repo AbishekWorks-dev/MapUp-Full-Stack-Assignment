@@ -18,7 +18,7 @@ The application allows users to manage vehicles and geofences, monitor vehicle G
 - Vite
 - React Router
 - Leaflet / React Leaflet
-- CSS
+- CSS / TailwindCSS
 
 ### Backend
 - Go
