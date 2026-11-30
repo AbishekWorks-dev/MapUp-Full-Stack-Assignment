@@ -114,12 +114,58 @@
 #   mapup_postgres_data:
 
 
+
+# services:
+#   postgres:
+#     image: postgis/postgis:17-3.4
+#     container_name: mapup-postgres
+#     restart: unless-stopped
+#     environment:
+#       POSTGRES_USER: mapup_user
+#       POSTGRES_PASSWORD: ${DB_PASSWORD}
+#       POSTGRES_DB: mapup_db
+#     ports:
+#       - "5433:5432"
+#     volumes:
+#       - mapup_postgres_data:/var/lib/postgresql/data
+#       - ./db:/docker-entrypoint-initdb.d
+#     healthcheck:
+#       test: ["CMD-SHELL", "pg_isready -U mapup_user -d mapup_db"]
+#       interval: 5s
+#       timeout: 5s
+#       retries: 5
+
+#   backend:
+#     build: ./mapup-backend
+#     container_name: mapup-backend
+#     restart: unless-stopped
+#     ports:
+#       - "8080:8080"
+#     environment:
+#       DATABASE_URL: "host=postgres port=5432 user=mapup_user password=${DB_PASSWORD} dbname=mapup_db sslmode=disable"
+#     depends_on:
+#       postgres:
+#         condition: service_healthy
+#     frontend:
+#     build:
+#       context: ./MapUp-Frontend
+#       args:
+#         VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+#     container_name: mapup-frontend
+#     restart: unless-stopped
+#     ports:
+#       - "3000:80"
+#     depends_on:
+#       - backend
+# volumes:
+#   mapup_postgres_data:
+
+
 services:
   postgres:
     image: postgis/postgis:17-3.4
     container_name: mapup-postgres
     restart: unless-stopped
-
     environment:
       POSTGRES_USER: mapup_user
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -142,12 +188,22 @@ services:
     ports:
       - "8080:8080"
     environment:
-       - "host=postgres port=5432 user=mapup_user password=${DB_PASSWORD} dbname=mapup_db sslmode=disable"
-
-
+      DATABASE_URL: "host=postgres port=5432 user=mapup_user password=${DB_PASSWORD} dbname=mapup_db sslmode=disable"
     depends_on:
       postgres:
         condition: service_healthy
+
+  frontend:
+    build:
+      context: ./MapUp-Frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    container_name: mapup-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
 
 volumes:
   mapup_postgres_data:

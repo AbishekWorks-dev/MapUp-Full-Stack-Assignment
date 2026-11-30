@@ -2,46 +2,46 @@ import { NavLink, Outlet } from "react-router-dom";
 
 const NAV_ITEMS = [
   {
+    to: "/geofences",
+    path: "geofences",
+    label: "Geofences",
+    icon: "location_on",
+    header: "Geofences",
+  },
+  {
     to: "/live-map-and-alerts",
     path: "live-map-and-alerts",
     label: "Live Map & Alerts",
     icon: "map",
   },
-  {
-    to: "/geofences",
-    path: "geofences",
-    label: "Geofences",
-    icon: "location_on",
-    header : "Geofences"
-  },
+
   {
     to: "/vehicles",
     path: "vehicles",
     label: "Vehicles",
     icon: "directions_car",
-    header : "Vehicle Tracking"
+    header: "Vehicle Tracking",
   },
   {
     to: "/history",
     path: "history",
     label: "Violation History",
     icon: "notifications_active",
-    header : "Vehicle Tracking"
+    header: "Vehicle Tracking",
   },
-    {
+  {
     to: "/alert",
     path: "alert",
     label: "Live Alert Stream & Violation Log",
     icon: "history_toggle_off",
-    header : "Vehicle Tracking"
+    header: "Vehicle Tracking",
   },
-  
 ];
 
-export default function GeoFleetLayout({notify }) {
+export default function GeoFleetLayout({ isWebSocket }) {
   return (
     <div className="bg-surface font-body-md text-body-md text-on-surface min-h-screen">
-<aside className="fixed left-0 top-0 h-full w-64 bg-primary-container z-[1000] flex flex-col pt-space-lg pb-space-xl">
+      <aside className="fixed left-0 top-0 h-full w-64 bg-primary-container z-[1000] flex flex-col pt-space-lg pb-space-xl">
         <div className="px-space-lg mb-space-xl flex items-center gap-space-sm">
           <span className="material-symbols-outlined text-secondary-container">
             radar
@@ -76,26 +76,30 @@ export default function GeoFleetLayout({notify }) {
           ))}
         </nav>
       </aside>
-            <header className="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl">
+      <header className="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl">
         <div className="font-title-md text-title-md text-on-surface">
           Geofencing &amp; Vehicle Tracking
         </div>
 
         <div className="flex items-center gap-space-md">
-          <div className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
-            <span className="w-2 h-2 rounded-full bg-secondary" />
+          <div
+            className={`inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-full font-label-sm text-label-sm ${
+              isWebSocket
+                ? "bg-secondary-fixed text-on-secondary-fixed-variant"
+                : "bg-red-100 text-red-800"
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isWebSocket ? "bg-secondary" : "bg-red-600"
+              }`}
+            />
             <span>ws/alerts</span>
           </div>
-
-          <button
-            type="button"
-            aria-label="Notifications"
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            onClick={notify}
-          >
-            <span className="material-symbols-outlined">notifications</span>
-          </button>
-
+          {/* <div className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+            <span className="w-2 h-2 rounded-full bg-secondary" />
+            <span> ws/alerts</span>
+          </div> */}
           <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
             <span className="material-symbols-outlined text-on-primary text-[18px]">
               person

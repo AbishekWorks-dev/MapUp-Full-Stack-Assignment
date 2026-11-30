@@ -3,6 +3,7 @@ import { usersApi } from "../service/api";
 import { formatDateTime, formatNsToMsString } from "../utils/dateAndTime";
 import PolygonMapCanvas from "../components/PolygonMapCanvas";
 import { dispatchTelemetryAlert } from "../components/dispatchTelemetryAlert";
+import { ZONE_OPTIONS } from "../utils/ListPair";
 
 // const INITIAL_GEOFENCES = [
 //   {
@@ -416,10 +417,11 @@ export default function GeoFleetDashboard() {
                         onChange={(e) => setCategory(e.target.value)}
                         className="w-full appearance-none px-space-md py-space-sm rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container transition-colors pr-10"
                       >
-                        <option value="delivery_zone">delivery_zone</option>
-                        <option value="restricted_zone">restricted_zone</option>
-                        <option value="toll_zone">toll_zone</option>
-                        <option value="customer_area">customer_area</option>
+                        {Object.entries(ZONE_OPTIONS).map(([key, label]) => (
+                          <option key={key} value={key}>
+                            {label}
+                          </option>
+                        ))}
                       </select>
                       <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
                         expand_more
@@ -690,7 +692,7 @@ export default function GeoFleetDashboard() {
                           : "text-on-surface-variant hover:text-on-surface"
                       }`}
                     >
-                      {tab === "all" ? "All" : tab}
+                      {tab === "all" ? "All" : ZONE_OPTIONS[tab]  }
                     </button>
                   );
                 })}
@@ -736,7 +738,7 @@ export default function GeoFleetDashboard() {
                             "bg-surface-container text-on-surface"
                           }`}
                         >
-                          {gf?.properties?.category}
+                          {ZONE_OPTIONS[gf?.properties?.category]}
                         </span>
                       </td>
                       <td className="px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant font-mono">
@@ -747,10 +749,10 @@ export default function GeoFleetDashboard() {
                           type="button"
                           data-view-id={gf?.properties?.id}
                           onClick={() => handleViewOnMap(gf)}
-                          className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container text-primary font-label-sm text-label-sm hover:bg-primary-fixed transition-colors"
+                          className="px-4 py-2 rounded-xl bg-[#0a2463] hover:bg-blue-900 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[16px]">
-                            visibility
+                             near_me
                           </span>
                           View on Map
                         </button>

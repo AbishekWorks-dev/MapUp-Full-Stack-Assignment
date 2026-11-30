@@ -27,8 +27,6 @@ export default function GeoFleetSimulator() {
   });
 
   const [vehicleList, setVehicleList] = useState([]);
-  console.log("trackAlert", trackAlert);
-  console.log("trackedVehicleId", trackedVehicleId);
   useEffect(() => {
     let cancelled = false;
     if (trackedVehicleId) {
@@ -80,12 +78,6 @@ export default function GeoFleetSimulator() {
                     // driver_name: alert.driver,
                   },
 
-                  // geofence: {
-                  //   geofence_id: Number(alert.geofenceId),
-                  //   geofence_name: alert.geofenceName,
-                  //   category: alert.category,
-                  // },
-
                   location: {
                     latitude: points?.[0]?.latitude,
                     longitude: points?.[0]?.longitude,
@@ -136,6 +128,7 @@ export default function GeoFleetSimulator() {
             driverName: d?.driver_name,
           }));
           setVehicleList(data);
+          setTrackedVehicleId(data?.[2]?.vehicle_id)
         } catch (e) {
           dispatchTelemetryAlert({
             event_type: "Error",

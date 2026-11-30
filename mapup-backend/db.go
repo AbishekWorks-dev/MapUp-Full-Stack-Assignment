@@ -14,7 +14,7 @@ func ConnectDBPool() (*pgxpool.Pool, error) {
 
 	if dsn == "" {
 		// Local development outside Docker
-		dsn = "host=127.0.0.1 port=5433 user=mapup_user password=MapUpLocal_2026! dbname=mapup_db sslmode=disable"
+		return nil, fmt.Errorf("DATABASE_URL environment variable is required")
 	}
 
 	config, err := pgxpool.ParseConfig(dsn)

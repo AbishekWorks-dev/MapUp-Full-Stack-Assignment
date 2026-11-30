@@ -607,7 +607,7 @@ export default function AlertPage() {
                             <span className="material-symbols-outlined text-[16px]">
                               near_me
                             </span>
-                            <span>Track on Map</span>
+                            <span>View on Map</span>
                           </button>
                         </div>
                       </td>

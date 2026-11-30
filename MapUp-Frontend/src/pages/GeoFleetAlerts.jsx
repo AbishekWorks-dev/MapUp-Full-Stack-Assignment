@@ -8,7 +8,7 @@ const EVENT_OPTIONS = ["entry", "exit", "both"];
 export default function GeoFleetAlerts() {
   // Configure rule form state
   const [selectedGeofence, setSelectedGeofence] = useState(
-    "GF-101|North Logistics Hub",
+    "",
   );
   const [selectedVehicle, setSelectedVehicle] = useState("ALL");
   const [eventType, setEventType] = useState("entry");

@@ -158,3 +158,58 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #64748b;
 }
+
+/* Base pill structure */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs, 0.25rem);
+  padding: var(--space-xs, 0.25rem) var(--space-sm, 0.5rem);
+  border-radius: 9999px;
+  font-family: var(--font-label-sm, inherit);
+  font-size: var(--text-label-sm, 0.75rem);
+}
+
+.status-badge__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+}
+
+/* TRUE state: Blue pattern */
+.status-badge--true {
+  background-color: var(--color-secondary-fixed, #dbeafe);
+  color: var(--color-on-secondary-fixed-variant, #1e40af);
+}
+
+.status-badge--true .status-badge__dot {
+  background-color: var(--color-secondary, #2563eb);
+}
+
+/* FALSE state: Red pattern */
+.status-badge--false {
+  background-color: var(--color-error-container, #fee2e2);
+  color: var(--color-on-error-container, #991b1b);
+}
+
+.status-badge--false .status-badge__dot {
+  background-color: var(--color-error, #dc2626);
+}
+
+.status-badge[data-active="true"] {
+  background-color: var(--color-secondary-fixed, #dbeafe);
+  color: var(--color-on-secondary-fixed-variant, #1e40af);
+}
+
+.status-badge[data-active="true"] .status-badge__dot {
+  background-color: var(--color-secondary, #2563eb);
+}
+
+.status-badge[data-active="false"] {
+  background-color: var(--color-error-container, #fee2e2);
+  color: var(--color-on-error-container, #991b1b);
+}
+
+.status-badge[data-active="false"] .status-badge__dot {
+  background-color: var(--color-error, #dc2626);
+}

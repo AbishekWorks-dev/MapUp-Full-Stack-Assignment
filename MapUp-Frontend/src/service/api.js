@@ -3,7 +3,7 @@ import axios from "axios";
 const baseURL = (
   import.meta.env?.VITE_API_BASE_URL || "http://localhost:8080"
 ).replace(/\/+$/, "");
-const RAW_WS_URL = import.meta.env?.VITE_WS_BASE_URL || "ws://localhost:8080";
+const RAW_WS_URL = import.meta.env?.VITE_WS_BASE_URL || "wss://mapup-backend-v794.onrender.com";
 
 const wsBaseURL = RAW_WS_URL.replace(/\/+$/, "");
 export const apiClient = axios.create({
@@ -28,9 +28,9 @@ export const usersApi = {
     return new WebSocket(`${wsBaseURL}${normalizedPath}`);
   },
   getAlerts: () => apiClient.get("/alerts/history"),
-  getAlertRules: () => apiClient.get("/alerts").then((res) => res.data),
+  getAlertRules: () => apiClient.get("/alerts/rules").then((res) => res.data),
   getViolationVelocity: () =>
-  apiClient.get("/violations/velocity").then((res) => res.data),
+    apiClient.get("/violations/velocity").then((res) => res.data),
   configureAlert: (data) =>
     apiClient.post("/alerts/configure", data).then((res) => res.data),
   getViolationHistory: (params) =>

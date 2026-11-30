@@ -23,3 +23,5 @@ MapUp-Frontend/dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+mapup_backup.sql

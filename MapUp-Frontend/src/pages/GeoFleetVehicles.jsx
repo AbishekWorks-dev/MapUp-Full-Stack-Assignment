@@ -587,10 +587,10 @@ export default function GeoFleetVehicles() {
                   <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
                     GET /vehicles
                   </span>
-                  <span className="text-outline-variant">•</span>
-                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  {/* <span className="text-outline-variant">•</span> */}
+                  {/* <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
                     GET /vehicles/location/&#123;vehicle_id&#125;
-                  </span>
+                  </span> */}
                 </div>
                 <h2 className="font-headline-md text-headline-md text-on-surface">
                   Registered Vehicles
@@ -717,7 +717,7 @@ export default function GeoFleetVehicles() {
                                 `${v.latitude} , ${v.longitude}`,
                               )
                             }
-                            className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container-high hover:bg-primary hover:text-on-primary text-primary font-label-sm text-label-sm transition-colors cursor-pointer"
+                            className="px-4 py-2 rounded-xl bg-[#0a2463] hover:bg-blue-900 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[16px]">
                               my_location
