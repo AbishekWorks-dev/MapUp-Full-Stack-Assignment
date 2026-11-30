@@ -3,7 +3,8 @@ import axios from "axios";
 const baseURL = (
   import.meta.env?.VITE_API_BASE_URL || "http://localhost:8080"
 ).replace(/\/+$/, "");
-const RAW_WS_URL = import.meta.env?.VITE_WS_BASE_URL || "wss://mapup-backend-v794.onrender.com";
+const RAW_WS_URL =
+  import.meta.env?.VITE_WS_BASE_URL || "wss://mapup-backend-v794.onrender.com";
 
 const wsBaseURL = RAW_WS_URL.replace(/\/+$/, "");
 export const apiClient = axios.create({
@@ -16,6 +17,8 @@ export const apiClient = axios.create({
 
 export const usersApi = {
   geofencesList: () => apiClient.get("/geofences").then((res) => res.data),
+  healthCheck: () => apiClient.get("/health").then((res) => res.data),
+
   createGeofence: (data) =>
     apiClient.post("/geofences", data).then((res) => res.data),
   vehiclesList: () => apiClient.get("/vehicles").then((res) => res.data),
