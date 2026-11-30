@@ -1,351 +1,55 @@
-# **MapUp preparation – Lesson 3: Vehicle location history and live tracking**
+MAPUP – GEOFENCING & REAL-TIME ALERT SYSTEM
 
-Today's lesson
+PROJECT OVERVIEW
+Developed a full-stack vehicle monitoring and geofencing application that detects vehicle entry and exit events and generates real-time alerts.
 
-Product + backend fundamentals
+TECHNOLOGY STACK
 
-Approximately 30–40 minutes
+Frontend:
+- React
+- JavaScript
+- Vite
+- React Leaflet
 
-Today, let's answer a question that is central to the Geofencing & Real-time Alert System:
+Backend:
+- Go
+- REST APIs
+- Gorilla WebSocket
 
-**When a vehicle moves, how does the manager see where it is now, where it has been, and what happened along the way?**
+Database:
+- PostgreSQL
+- PostGIS
 
-We'll approach this from the product perspective first, then connect it to backend and React.
+Deployment:
+- Docker
+- Docker Compose
+- Docker Hub
+- Render
 
-## **1. Quick recap: what we already understand**
+IMPLEMENTED FEATURES
 
-Our fictional logistics company has vehicles, geofences and an operations manager.
+1. Geofence creation and management.
+2. Vehicle registration and management.
+3. Real-time GPS location updates.
+4. Geospatial point-in-polygon detection using PostGIS.
+5. Vehicle geofence entry and exit event detection.
+6. Configurable alert rules.
+7. Real-time WebSocket notifications.
+8. Vehicle location history.
+9. Alert and violation history.
+10. Interactive vehicle tracking map.
 
-The previous lessons established:
+PRODUCTION DEPLOYMENT
 
-- A geofence is a virtual geographic boundary.
-- A GPS device sends vehicle coordinates to the backend.
-- The backend checks whether a coordinate is inside or outside a polygon.
-- ENTRY and EXIT are state transitions, not repeated notifications.
-- REST APIs handle operations such as location updates.
-- WebSockets deliver live alerts to connected dashboards.
+Frontend:
+https://mapup-frontend.onrender.com
 
-The previous alert knowledge-check answers were:
+Backend:
+https://mapup-backend-v794.onrender.com
 
-| Question                        | Correct decision                            |
-| ------------------------------- | ------------------------------------------- |
-| Manager is offline              | Save the alert; retrieve it on reconnection |
-| WebSocket delivery fails        | Preserve location update and saved alert    |
-| Five updates while still inside | Generate only one ENTRY event               |
+WebSocket:
+wss://mapup-backend-v794.onrender.com/ws/alerts
 
-Now let's move one step further.
+TESTING
 
-## **2. What does the operations manager actually need?**
-
-Imagine you're the operations manager.
-
-[GPSWOX GPS fleet management platform review | TechRadar](https://images.openai.com/static-rsc-4/XFsHALenJz2PNkowbI4PXcUSBA4sHd4JrEsJkR2HzZAgVZNjYe3GB5fLzpCwCjk4WB_ceIj0O3m-rgTdmapq6a9D6wJ46_KADpdwpnWqEejiK2RDBXeyHO35YXdZhBJ5yDVRlgmrEmpJQwwJyPAAuiUYcMbTF1kIsQ5OrRxk7zA?purpose=inline)
-
-[techradar.com](https://www.techradar.com/reviews/gpswox?utm_source=chatgpt.com)
-
-You open the dashboard at 10:30 AM.
-
-You want to know:
-
-1. Where is each vehicle right now?
-2. Where was a particular vehicle 30 minutes ago?
-3. Is a vehicle currently inside a restricted zone?
-4. Has a vehicle stopped sending GPS updates?
-5. Did the vehicle enter or exit a geofence?
-
-Notice that these are different questions. One GPS coordinate alone cannot answer all of them.
-
-That brings us to two important concepts.
-
-## **3. Latest location vs location history**
-
-Think of a vehicle named `TN01AB1234`.
-
-Its GPS device sends three updates:
-
-| Time  | Latitude | Longitude |
-| ----- | -------- | --------- |
-| 10:00 | 13.0820  | 80.2700   |
-| 10:05 | 13.0830  | 80.2710   |
-| 10:10 | 13.0840  | 80.2720   |
-
-**A. Latest location**
-
-Current snapshot
-
-# **10:10 AM**
-
-Latest known position: `(13.0840, 80.2720)`
-
-The dashboard uses this to place the vehicle's current marker on the map.
-
-**B. Location history**
-
-Historical records
-
-All three updates are retained, so the manager can inspect the vehicle's previous positions and movement.
-
-The location history is an illustrative example, not a prescribed MapUp database schema.
-
-**Why do we need both?**
-
-If you store only the latest coordinate, every new GPS update overwrites the previous one. You lose the ability to reconstruct the vehicle's journey.
-
-If you store history but don't efficiently retrieve the latest position, loading a map containing hundreds of vehicles could become unnecessarily expensive.
-
-A common design is:
-
-- A `vehicle_latest_location` record or equivalent for fast current-position lookup.
-- A `vehicle_location_history` table for historical tracking.
-
-These are conceptual design choices; the exact schema should follow the assignment brief.
-
-## **4. How does a live tracking system work?**
-
-**GPS device**
-
-Vehicle sends coordinates every configured interval
-
-**Go backend – REST API**
-
-Receives and validates the location update
-
-**Database**
-
-Stores history and updates the latest position
-
-**Geofence engine**
-
-Checks position and detects ENTRY / EXIT
-
-**React dashboard**
-
-Retrieves latest locations and history
-
-**WebSocket notifications**
-
-Deliver live alerts to connected clients
-
-One subtle but important point:
-
-- The GPS device doesn't need to send its coordinate through React.
-- It can communicate directly with the backend.
-- React receives the latest position through an API or a live-update mechanism, depending on the architecture.
-
-REST and WebSocket solve different problems:
-
-| REST                          | WebSocket                                     |
-| ----------------------------- | --------------------------------------------- |
-| Request and response          | Persistent two-way connection                 |
-| Send location update          | Push live event                               |
-| Fetch history                 | Receive real-time alert                       |
-| Fetch latest vehicle position | Receive live position updates, if implemented |
-
-The assignment specifically calls for WebSocket alert delivery. Don't automatically assume that all GPS coordinates must also be broadcast over WebSockets.
-
-## **5. GPS tracking frequency: why does it matter?**
-
-Suppose a GPS device sends a location update every 1 second.
-
-For one vehicle:
-
-- 60 updates per minute.
-- 3,600 updates per hour.
-- 86,400 updates per day.
-
-For 100 vehicles:
-
-\\[ 100 \times 86,400 = 8,640,000 \\]
-
-That's 8.64 million location updates per day, assuming continuous one-second reporting.
-
-Illustrative daily GPS updates
-
-For 100 continuously tracked vehicles at different reporting intervals.
-
-02.5M5M7.5M10M1 second5 seconds10 seconds30 seconds
-
-This introduces a product trade-off:
-
-- Frequent updates: better tracking accuracy and quicker detection.
-- Less frequent updates: lower network, processing and storage load.
-- Geofence alerts: detection delay may increase if updates are less frequent.
-
-There is no universally correct tracking interval. It depends on the business requirement, GPS device capabilities and system capacity. Use the assignment's specified behaviour where available.
-
-### **Another important concept: stale location**
-
-Imagine the manager sees a vehicle marker at 10:10 AM.
-
-It's now 10:30 AM, and no new location has arrived.
-
-Should the dashboard show that the vehicle is still at the same position?
-
-Not as a confirmed current position. It should distinguish between:
-
-- Last known location.
-- Time of last update.
-- Whether the location is considered stale.
-
-The threshold for marking a location stale is a product decision or assignment requirement, not something we should invent.
-
-## **6. One backend detail: GPS time vs server time**
-
-A location update can have two different timestamps:
-
-- `device_timestamp`: when the GPS device recorded the position.
-- `received_at`: when your backend received it.
-
-For example:
-
-| Event                   | Time     |
-| ----------------------- | -------- |
-| GPS records location    | 10:05:00 |
-| Backend receives update | 10:05:03 |
-
-Why might there be a three-second difference?
-
-Network delay, device connectivity or GPS reporting delays.
-
-This distinction matters because an older GPS update might arrive after a newer one.
-
-For example:
-
-1. GPS records position A at 10:05.
-2. GPS records position B at 10:06.
-3. Due to network delays, the backend receives B first.
-4. The backend receives A afterward.
-
-If you blindly overwrite the latest location with every incoming update, you may move the vehicle marker backwards in time.
-
-A robust design needs an explicit policy for out-of-order updates. For example, compare device timestamps before replacing the latest-position snapshot, while still retaining historical records according to the required rules.
-
-## **7. Connect this to React**
-
-You already know React, so think about the UI responsibilities.
-
-| React component   | Responsibility                    |
-| ----------------- | --------------------------------- |
-| `VehicleMap`      | Display vehicle markers           |
-| `VehicleMarker`   | Display an individual vehicle     |
-| `VehicleDetails`  | Show selected vehicle information |
-| `LocationHistory` | Show previous locations           |
-| `AlertFeed`       | Show ENTRY and EXIT events        |
-
-A practical flow:
-
-1. React requests the latest positions when the dashboard loads.
-2. It displays markers using React-Leaflet.
-3. A manager selects a vehicle.
-4. React requests that vehicle's location history.
-5. The map can display the historical route as a polyline.
-6. WebSocket events update the alert feed.
-
-The map is only the visualization. The backend remains responsible for location validation, storage and geofence event detection.
-
-## **8. Today's practical exercise**
-
-Exercise – design before coding
-
-A vehicle sends the following GPS updates:
-
-| Update | Device time | Position |
-| ------ | ----------- | -------- |
-| A      | 10:00       | P1       |
-| B      | 10:05       | P2       |
-| C      | 10:10       | P3       |
-
-The backend receives them in this order:
-
-- A
-- C
-- B
-
-**Your exercise:**
-
-1. Which position should be considered the latest location?
-2. Should all three locations be retained in history?
-3. Why would overwriting the latest position with every received update be dangerous?
-4. What should React show if no new GPS update arrives for 20 minutes?
-5. Should a WebSocket notification failure delete the stored location history?
-
-### **Answer key**
-
-Try reasoning through the questions before reading this section.
-
-**1. Latest position: P3**
-
-Its device timestamp is 10:10, even though the 10:05 update arrived afterward.
-
-**2. Retain all three history records**
-
-History preserves the received location observations, subject to the assignment's validation and deduplication rules.
-
-**3. Avoid moving backwards in time**
-
-If B overwrites C, the latest-location snapshot becomes stale.
-
-**4. Show the last known position and its age**
-
-Don't present an old coordinate as a freshly confirmed location.
-
-**5. No**
-
-WebSocket delivery failure should not delete the stored location history.
-
-## **9. What you should be able to explain after today's lesson**
-
-Before writing code, make sure you can explain these five ideas:
-
-- Why latest location and location history are different.
-- Why GPS update frequency affects performance.
-- Why stale positions need to be identified.
-- Why device timestamps and server timestamps differ.
-- Why a live map and a live alert feed have different responsibilities.
-
-**Tomorrow's learning topic: Go fundamentals through Java comparisons.** We'll begin with variables, types, functions, structs, slices, maps and error handling, then build toward the Go REST handler you'll need for this project.
-
-One important reminder: we still don't have the original complete MapUp assignment brief in this conversation, so all illustrative field names, table names and product behaviours above must be checked against the actual specification before implementation.
-
-Project development checklist
-7/18
-
-
-
-React 19 project prepared - DONE
-
-GeofenceMap.jsx and SCSS created - DONE
-
-Leaflet map and polygon drawing UI - DONE
-
-Go module initialized - DONE
-
-Go HTTP server running - DONE
-
-PostgreSQL 17 image pulled - DONE
-
-PostgreSQL Docker container created - DONE
-
-Go PostgreSQL authentication working
-
-First database query from Go
-
-Create geofences table
-
-Geofence CRUD APIs
-
-Vehicle CRUD APIs
-
-GPS location API
-
-Entry/exit detection
-
-Alert rules and persistence
-
-WebSocket real-time notifications
-
-Frontend-backend integration
-
-Docker Compose and deployment
-
-This tracks the work discussed, not independently verified tests for every component.
+Verified vehicle registration, GPS location updates, geofence entry and exit detection, alert generation, database persistence and production WebSocket event delivery
