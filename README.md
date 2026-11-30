@@ -70,6 +70,9 @@ The application allows users to manage vehicles and geofences, monitor vehicle G
 - Monitor vehicle activity.
 - Review location and alert records.
 
+<img width="4312" height="3350" alt="mermaid-diagram" src="https://github.com/user-attachments/assets/e3f72fc5-3d9c-42c5-a6b8-0a7e2d81ccea" />
+
+
 ## System Architecture
 
 ```text
