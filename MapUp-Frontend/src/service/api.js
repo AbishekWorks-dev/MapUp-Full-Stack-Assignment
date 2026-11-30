@@ -1,10 +1,13 @@
 import axios from "axios";
 
 const baseURL = (
-  import.meta.env?.VITE_API_BASE_URL || "http://localhost:8080"
+  import.meta.env?.VITE_API_BASE_URL ||
+  "https://mapup-backend-v794.onrender.com"
 ).replace(/\/+$/, "");
+
 const RAW_WS_URL =
-  import.meta.env?.VITE_WS_BASE_URL || "wss://mapup-backend-v794.onrender.com";
+  import.meta.env?.VITE_WS_BASE_URL ||
+  "wss://mapup-backend-v794.onrender.com";
 
 const wsBaseURL = RAW_WS_URL.replace(/\/+$/, "");
 export const apiClient = axios.create({
