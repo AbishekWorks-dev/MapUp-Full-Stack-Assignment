@@ -260,7 +260,7 @@ The following scenarios have been tested in the deployed environment:
 
 ## Demo Video
 
-Demo video: **To be added**
+Demo video: https://youtu.be/pnXDRNtk-6s
 
 The walkthrough will demonstrate the application features, architecture, API functionality, geofence event detection and real-time alert delivery.
 
